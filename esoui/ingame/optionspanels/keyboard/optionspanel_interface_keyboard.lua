@@ -39,6 +39,14 @@ panelBuilder:AddSetting({
 })
 
 panelBuilder:AddSetting({
+    controlName = "UI_Settings_MinimapPlayerArrowFacing",
+    settingType = SETTING_TYPE_UI,
+    settingId = UI_SETTING_MINIMAP_PLAYER_ARROW_FACING,
+    header = SI_INTERFACE_OPTIONS_HEADS_UP_DISPLAY,
+    indentLevel = 1,
+})
+
+panelBuilder:AddSetting({
     controlName = "UI_Settings_ShowHouseTracker",
     settingType = SETTING_TYPE_UI,
     settingId = UI_SETTING_SHOW_HOUSE_TRACKER,

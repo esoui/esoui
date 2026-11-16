@@ -156,12 +156,7 @@ ZO_PvEWorldMapFilterPanel_Shared = ZO_InitializingObject:Subclass()
 function ZO_PvEWorldMapFilterPanel_Shared:BuildControls()
     self:PreBuildControls()
 
-    local function RefreshObjectives()
-        ZO_WorldMap_RefreshAllPOIs()
-        WORLD_MAP_MANAGER:RefreshSkyshardPins()
-    end
-
-    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, RefreshObjectives, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
+    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIsAndSkyshards, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
     self:AddPinFilterCheckBox(MAP_FILTER_WAYSHRINES, ZO_WorldMap_RefreshWayshrines)
     self:AddPinFilterCheckBox(MAP_FILTER_DUNGEONS, ZO_WorldMap_RefreshWayshrines)
     self:AddPinFilterCheckBox(MAP_FILTER_ARENAS, ZO_WorldMap_RefreshWayshrines)
@@ -180,7 +175,7 @@ ZO_PvPWorldMapFilterPanel_Shared = ZO_InitializingObject:Subclass()
 function ZO_PvPWorldMapFilterPanel_Shared:BuildControls()
     self:PreBuildControls()
 
-    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIs, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
+    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIsAndSkyshards, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
     self:AddPinFilterCheckBox(MAP_FILTER_WAYSHRINES, ZO_WorldMap_RefreshWayshrines)
     self:AddPinFilterCheckBox(MAP_FILTER_DUNGEONS, ZO_WorldMap_RefreshWayshrines)
     self:AddPinFilterCheckBox(MAP_FILTER_ARENAS, ZO_WorldMap_RefreshWayshrines)
@@ -206,7 +201,7 @@ ZO_ImperialPvPWorldMapFilterPanel_Shared = ZO_InitializingObject:Subclass()
 function ZO_ImperialPvPWorldMapFilterPanel_Shared:BuildControls()
     self:PreBuildControls()
 
-    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIs, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
+    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIsAndSkyshards, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
     self:AddPinFilterCheckBox(MAP_FILTER_GROUP_MEMBERS, function() ZO_WorldMap_GetPinManager():RefreshGroupPins() end)
     self:AddPinFilterCheckBox(MAP_FILTER_KILL_LOCATIONS, ZO_WorldMap_RefreshKillLocations)
     self:AddPinFilterCheckBox(MAP_FILTER_ACQUIRED_SKYSHARDS, function() WORLD_MAP_MANAGER:RefreshSkyshardPins() end)
@@ -218,8 +213,8 @@ ZO_JerallPvPWorldMapFilterPanel_Shared = ZO_InitializingObject:Subclass()
 
 function ZO_JerallPvPWorldMapFilterPanel_Shared:BuildControls()
     self:PreBuildControls()
-    
-    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIs, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
+
+    self:AddPinFilterCheckBox(MAP_FILTER_OBJECTIVES, ZO_WorldMap_RefreshAllPOIsAndSkyshards, GetString(SI_WORLD_MAP_FILTERS_SHOW_DETAILS))
     self:AddPinFilterCheckBox(MAP_FILTER_WAYSHRINES, ZO_WorldMap_RefreshWayshrines)
     self:AddPinFilterCheckBox(MAP_FILTER_GROUP_MEMBERS, function() ZO_WorldMap_GetPinManager():RefreshGroupPins() end)
     self:AddPinFilterCheckBox(MAP_FILTER_KILL_LOCATIONS, ZO_WorldMap_RefreshKillLocations)

@@ -124,7 +124,7 @@ do
             if durationMS == nil then
                 durationValue = UNKNOWN_SECONDS_STAT_VALUE_TEXT
             elseif durationMS > 0 then
-                durationValue = ZO_FormatTimeMilliseconds(durationMS, TIME_FORMAT_STYLE_DURATION, TIME_FORMAT_PRECISION_TENTHS_RELEVANT, TIME_FORMAT_DIRECTION_NONE)
+                durationValue = ZO_FormatTimeMilliseconds(durationMS, TIME_FORMAT_STYLE_SHOW_LARGEST_TWO_UNITS, TIME_FORMAT_PRECISION_TENTHS_RELEVANT, TIME_FORMAT_DIRECTION_NONE)
             end
         end
 

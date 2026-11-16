@@ -2131,6 +2131,11 @@ function ZO_WorldMap_RefreshAllPOIs()
     end
 end
 
+function ZO_WorldMap_RefreshAllPOIsAndSkyshards()
+    ZO_WorldMap_RefreshAllPOIs()
+    WORLD_MAP_MANAGER:RefreshSkyshardPins()
+end
+
 function ZO_WorldMap_GetMapTitle()
     local titleText
     local mapName = GetMapName()

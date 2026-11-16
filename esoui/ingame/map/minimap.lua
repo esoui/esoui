@@ -36,6 +36,23 @@ function ZO_Minimap:Initialize(control)
             end,
         },
         {
+            type = ZO_HUD_EDITOR_OPTION_TYPES.ENUM,
+            name = GetString(SI_INTERFACE_OPTIONS_MINIMAP_PLAYER_ARROW_FACING),
+            tooltipText = GetString(SI_INTERFACE_OPTIONS_MINIMAP_PLAYER_ARROW_FACING_TOOLTIP),
+            key = "PlayerArrowFacing",
+            valueStringPrefix = "SI_MINIMAPPLAYERARROWFACINGCHOICE",
+            values = { MINIMAP_PLAYER_ARROW_FACING_CHOICE_CHARACTER, MINIMAP_PLAYER_ARROW_FACING_CHOICE_CAMERA, },
+            defaultValue = function()
+                return tonumber(GetSetting(SETTING_TYPE_UI, UI_SETTING_MINIMAP_PLAYER_ARROW_FACING))
+            end,
+            dontSave = true,
+            callback = function(element, subKey, oldValue, value)
+                if value ~= oldValue then
+                    SetSetting(SETTING_TYPE_UI, UI_SETTING_MINIMAP_PLAYER_ARROW_FACING, tostring(value))
+                end
+            end,
+        },
+        {
             type = ZO_HUD_EDITOR_OPTION_TYPES.BOOLEAN,
             name = GetString(SI_HUD_EDITOR_CUSTOM_OPTION_VISIBLE),
             tooltipText = GetString(SI_INTERFACE_OPTIONS_SHOW_MINIMAP_TOOLTIP),

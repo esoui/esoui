@@ -109,6 +109,18 @@ local ZO_OptionsPanel_Interface_ControlData =
             text = SI_INTERFACE_OPTIONS_SHOW_MINIMAP,
             tooltipText = SI_INTERFACE_OPTIONS_SHOW_MINIMAP_TOOLTIP,
         },
+        --UI_Settings_MinimapPlayerArrowFacing
+        [UI_SETTING_MINIMAP_PLAYER_ARROW_FACING] =
+        {
+            controlType = OPTIONS_FINITE_LIST,
+            system = SETTING_TYPE_UI,
+            panel = SETTING_PANEL_INTERFACE,
+            settingId = UI_SETTING_MINIMAP_PLAYER_ARROW_FACING,
+            text = SI_INTERFACE_OPTIONS_MINIMAP_PLAYER_ARROW_FACING,
+            tooltipText = SI_INTERFACE_OPTIONS_MINIMAP_PLAYER_ARROW_FACING_TOOLTIP,
+            valid = {MINIMAP_PLAYER_ARROW_FACING_CHOICE_CHARACTER, MINIMAP_PLAYER_ARROW_FACING_CHOICE_CAMERA,},
+            valueStringPrefix = "SI_MINIMAPPLAYERARROWFACINGCHOICE",
+        },
         --UI_Settings_ShowHouseTracker
         [UI_SETTING_SHOW_HOUSE_TRACKER] =
         {
