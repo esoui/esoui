@@ -84,7 +84,7 @@ function ZO_Outfit_Slots_Panel_Gamepad:OnUpdate(currentFrameTimeSeconds)
                 if currentlySelectedOutfitData.isEmptyCell then
                     self.nextPreviewTimeS = nil
                     return
-                elseif currentlySelectedOutfitData.clearAction then
+                elseif currentlySelectedOutfitData.clearAction or currentlySelectedOutfitData.isInvalid then
                     local NO_OUTFIT_COLLECTIBLE = 0
                     local NO_ITEM_MATERIAL = nil
                     AddOutfitSlotPreviewElementToPreviewCollection(slotManipulator:GetOutfitSlotIndex(), NO_OUTFIT_COLLECTIBLE, NO_ITEM_MATERIAL, primaryDye, secondaryDye, accentDye)
@@ -360,6 +360,7 @@ function ZO_Outfit_Slots_Panel_Gamepad:UpdateGridList()
     local slotManipulator = self.slotManipulator
     local outfitSlot = slotManipulator:GetOutfitSlotIndex()
     local categoryId = GetOutfitSlotDataCollectibleCategoryId(outfitSlot)
+    local actorCategory = self.currentOutfitManipulator and self.currentOutfitManipulator:GetActorCategory() or GAMEPLAY_ACTOR_CATEGORY_PLAYER
     local searchResults = COLLECTIONS_BOOK_SINGLETON:GetSearchResults()
     local tempTable = {}
 
@@ -400,7 +401,13 @@ function ZO_Outfit_Slots_Panel_Gamepad:UpdateGridList()
 
     local function InsertEntryIntoTable(tempTable, data)
         local collectibleEntryData = ZO_GridSquareEntryData_Shared:New(data)
-        local actorCategory = self.currentOutfitManipulator and self.currentOutfitManipulator:GetActorCategory() or GAMEPLAY_ACTOR_CATEGORY_PLAYER
+        if not data:IsValidForActorCategory(actorCategory) then
+            collectibleEntryData.gridHeaderName = GetString(SI_OUTFIT_STYLE_INCOMPATIBLE)
+            collectibleEntryData.isInvalid = true
+        else
+            collectibleEntryData.gridHeaderName = nil
+            collectibleEntryData.isInvalid = nil
+        end
         ZO_UpdateCollectibleEntryDataIconVisuals(collectibleEntryData, actorCategory)
         FindSelectedData(collectibleEntryData)
         table.insert(tempTable, collectibleEntryData)
@@ -424,20 +431,21 @@ function ZO_Outfit_Slots_Panel_Gamepad:UpdateGridList()
         end
     end
 
-    local dataByWeaponAndArmorType = categoryData:GetCollectibleDataBySpecializedSort()
+    local dataByWeaponAndArmorType = categoryData:GetCollectibleDataBySpecializedSort(actorCategory)
+    local dataByWeaponAndArmorTypeKeys = ZO_GetSortedKeysFromNonContiguousTable(dataByWeaponAndArmorType)
     local NO_WEAPON_OR_ARMOR_TYPE = 0
 
     -- make sure to add the hide option first
     if dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE] then
-        local gearTypeNone = dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE]:GetCollectibles()
+        local gearTypeNone = dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE]:GetCollectibles(actorCategory)
         for _, collectibleData in ipairs(gearTypeNone) do
             InsertEntryIntoTable(tempTable, collectibleData)
         end
     end
 
-    for type, weaponOrArmorSortedCollectibles in pairs(dataByWeaponAndArmorType) do
+    for i, type in ipairs(dataByWeaponAndArmorTypeKeys) do
         if type > NO_WEAPON_OR_ARMOR_TYPE then
-            local weaponOrArmorData = weaponOrArmorSortedCollectibles:GetCollectibles()
+            local weaponOrArmorData = dataByWeaponAndArmorType[type]:GetCollectibles(actorCategory)
             for _, collectibleData in ipairs(weaponOrArmorData) do
                 if FilterCollectible(collectibleData) then
                     InsertEntryIntoTable(tempTable, collectibleData)

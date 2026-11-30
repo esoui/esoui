@@ -40,7 +40,8 @@ function ZO_AbstractGridScrollList:RegisterResizeEvents()
     local function OnHeightChanged()
         local height = self.list:GetHeight()
         if not self.isCommittingGridList and height ~= self.lastCommittedHeight then
-            self:CommitGridList()
+            -- Ensure this is called next frame so it doesn't mess with any ongoing operations
+            zo_callLater(function() self:CommitGridList() end, 0)
         end
     end
     self.list:SetHandler("OnRectHeightChanged", OnHeightChanged)

@@ -112,7 +112,7 @@ function ZO_Achievements_Gamepad:SetupList(list)
             control.statusIndicator:AddIcon("EsoUI/Art/Miscellaneous/Gamepad/gp_charNameIcon.dds", characterPersistentColor, GetString(SI_GAMEPAD_ACHIEVEMENTS_CHARACTER_PERSISTENT))
 
             if data.isPinned then
-                control.statusIndicator:AddIcon("EsoUI/Art/Buttons/Gamepad/gp_trackingPin.dds", GetString(SI_SCREEN_NARRATION_PINNED_ICON_NARRATION))
+                control.statusIndicator:AddIcon("EsoUI/Art/Buttons/Gamepad/gp_trackingPin.dds", NO_TINT, GetString(SI_SCREEN_NARRATION_PINNED_ICON_NARRATION))
             end
 
             control.statusIndicator:Show()

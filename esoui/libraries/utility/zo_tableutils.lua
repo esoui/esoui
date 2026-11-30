@@ -307,6 +307,15 @@ function ZO_KeyOfFirstElementInNonContiguousTable(t, element)
     return nil
 end
 
+function ZO_GetSortedKeysFromNonContiguousTable(t, sortFunc)
+    local keys = {}
+    for key, value in pairs(t) do
+        table.insert(keys, key)
+    end
+    table.sort(keys, sortFunc)
+    return keys
+end
+
 function ZO_RemoveFirstElementFromNumericallyIndexedTable(t, element)
     for index, value in ipairs(t) do
         if value == element then

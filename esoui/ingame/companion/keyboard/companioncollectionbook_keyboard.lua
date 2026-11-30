@@ -296,7 +296,7 @@ local function GetCollectiblesDataFromCategory(categoryData, sorted)
     end
 
     local iterator = sorted and ZO_CollectibleCategoryData.SortedCollectibleIterator or ZO_CollectibleCategoryData.CollectibleIterator
-    for _, collectibleData in iterator(categoryData, { ZO_CollectibleData.IsShownInCollection }) do
+    for _, collectibleData in iterator(categoryData, { ZO_CollectibleData.IsShownInCollection }, GAMEPLAY_ACTOR_CATEGORY_COMPANION) do
         if (not searchResultsSubcategory or searchResultsSubcategory[collectibleData:GetIndex()]) and collectibleData:IsCollectibleCategoryActiveCompanionUsable() then
             table.insert(collectiblesData, collectibleData)
         end

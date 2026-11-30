@@ -459,6 +459,10 @@ function ZO_CollectibleData_Base:IsValidForPlayer()
     return IsCollectibleValidForPlayer(self.collectibleId)
 end
 
+function ZO_CollectibleData_Base:IsValidForActorCategory(actorCategory)
+    return IsCollectibleValidForActorCategory(self.collectibleId, actorCategory)
+end
+
 function ZO_CollectibleData_Base:HasVisualAppearence()
     return DoesCollectibleHaveVisibleAppearance(self.collectibleId)
 end

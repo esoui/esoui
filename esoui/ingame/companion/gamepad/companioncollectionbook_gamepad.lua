@@ -538,7 +538,7 @@ function ZO_CompanionCollectionBook_Gamepad:BuildCollectionList(categoryData, re
     local unlockedData = {}
     local lockedData = {}
 
-    for _, collectibleData in categoryData:SortedCollectibleIterator({ ZO_CollectibleData.IsShownInCollection, ZO_CollectibleData.IsCollectibleCategoryActiveCompanionUsable, ZO_CollectibleData.IsCollectibleAvailableToCompanion }) do
+    for _, collectibleData in categoryData:SortedCollectibleIterator({ ZO_CollectibleData.IsShownInCollection, ZO_CollectibleData.IsCollectibleCategoryActiveCompanionUsable, ZO_CollectibleData.IsCollectibleAvailableToCompanion }, GAMEPLAY_ACTOR_CATEGORY_COMPANION) do
         local entryData = self:BuildCollectibleData(collectibleData)
         if collectibleData:IsUnlocked() then
             if collectibleData:IsFavorite() then

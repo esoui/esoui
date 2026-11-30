@@ -277,9 +277,7 @@ function ZO_CollectibleData:SetOutfitStyleData()
         -- and not cache isArmorStyle or isWeaponStyle when it's not armor as a memory improvement
         self.isArmorStyle = IsOutfitStyleArmor(self.referenceId) or nil
         
-        if not self:IsValidForPlayer(GAMEPLAY_ACTOR_CATEGORY_PLAYER) then
-            self.gridHeaderName = GetString(SI_OUTFIT_STYLE_INCOMPATIBLE)
-        elseif self.isArmorStyle then
+        if self.isArmorStyle then
             self.gridHeaderName = GetString("SI_VISUALARMORTYPE", self:GetVisualArmorType())
         else
             self.gridHeaderName = GetString("SI_WEAPONMODELTYPE", self:GetWeaponModelType())
@@ -501,9 +499,7 @@ function ZO_SpecializedSortedCollectibles:Initialize()
 end
 
 function ZO_SpecializedSortedCollectibles:GetCollectibles()
-    if self.dirty then
-        self:RefreshSort()
-    end
+    self:RefreshSort()
 
     return self.sortedCollectibles
 end
@@ -536,14 +532,56 @@ function ZO_SpecializedSortedCollectibles:HandleUserFlagsChanged(collectibleData
     -- By default, do nothing
 end
 
+function ZO_SpecializedSortedCollectibles:Reset()
+    -- By default, do nothing
+end
+
+ZO_SpecializedSortedActorCategoryCollectibles = ZO_SpecializedSortedCollectibles:Subclass()
+
+do
+    local eventIdIter = 1
+
+    function ZO_SpecializedSortedActorCategoryCollectibles:Initialize(owner)
+        ZO_SpecializedSortedCollectibles.Initialize(self)
+
+        self.lastSeenCompanionId = nil
+        self.companionDirty = false
+        self.sortedCompanionCollectibles = {}
+
+        self.eventRegistrationName = "SpecializedSort" .. eventIdIter
+        EVENT_MANAGER:RegisterForEvent(self.eventRegistrationName, EVENT_COMPANION_ACTIVATED, function(_, companionId)
+            if companionId ~= self.lastSeenCompanionId then
+                self.lastSeenCompanionId = companionId
+                self.companionDirty = true
+            end
+        end)
+        eventIdIter = eventIdIter + 1
+    end
+end
+
+function ZO_SpecializedSortedCollectibles:Reset()
+    EVENT_MANAGER:UnregisterForEvent(self.eventRegistrationName, EVENT_COMPANION_ACTIVATED)
+end
+
+function ZO_SpecializedSortedActorCategoryCollectibles:GetCollectibles(actorCategory)
+    actorCategory = actorCategory or GAMEPLAY_ACTOR_CATEGORY_PLAYER
+
+    self:RefreshSort(actorCategory)
+
+    if actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+        return self.sortedCompanionCollectibles
+    end
+    return self.sortedCollectibles
+end
+
 -----------------------------
 -- Default Sorted Collectible
 -----------------------------
 
-ZO_DefaultSortedCollectibles = ZO_SpecializedSortedCollectibles:Subclass()
+ZO_DefaultSortedCollectibles = ZO_SpecializedSortedActorCategoryCollectibles:Subclass()
 
 function ZO_DefaultSortedCollectibles:Initialize(owner)
-    ZO_SpecializedSortedCollectibles.Initialize(self)
+    ZO_SpecializedSortedActorCategoryCollectibles.Initialize(self)
     self.owner = owner
 
     self.collectibleNameLookupTable = {}
@@ -551,7 +589,8 @@ end
 
 function ZO_DefaultSortedCollectibles:InsertCollectible(collectibleData)
     table.insert(self.sortedCollectibles, collectibleData)
-    
+    table.insert(self.sortedCompanionCollectibles, collectibleData)
+
     local collectibleId = collectibleData:GetId()
     if not self.collectibleNameLookupTable[collectibleId] then
         -- This will be replaced with a number when the sort is concluded
@@ -559,20 +598,22 @@ function ZO_DefaultSortedCollectibles:InsertCollectible(collectibleData)
     end
 
     self.dirty = true
+    self.companionDirty = true
 end
 
 function ZO_DefaultSortedCollectibles:HandleLockStatusChanged(collectibleData)
     self.dirty = true
+    self.companionDirty = true
 end
 
 function ZO_DefaultSortedCollectibles:HandleUserFlagsChanged()
     self.dirty = true
+    self.companionDirty = true
 end
 
-function ZO_DefaultSortedCollectibles:RefreshSort()
-    if self.dirty then
-        local collectibleNameLookupTable = self.collectibleNameLookupTable
-        table.sort(self.sortedCollectibles, function(left, right) 
+do
+    local function GetSortFunction(actorCategory, collectibleNameLookupTable)
+        return function(left, right)
             local leftIsFavorite = left:IsFavorite()
             local rightIsFavorite = right:IsFavorite()
             if leftIsFavorite ~= rightIsFavorite then
@@ -591,17 +632,29 @@ function ZO_DefaultSortedCollectibles:RefreshSort()
                 return leftSortOrder < rightSortOrder
             end
             
-            local leftIsValidForPlayer = left:IsValidForPlayer()
-            local rightIsValidForPlayer = right:IsValidForPlayer()
-            if leftIsValidForPlayer ~= rightIsValidForPlayer then
-                return leftIsValidForPlayer
+            local leftIsValidForActor = left:IsValidForActorCategory(actorCategory)
+            local rightIsValidForActor = right:IsValidForActorCategory(actorCategory)
+            if leftIsValidForActor ~= rightIsValidForActor then
+                return leftIsValidForActor
             else
                 return collectibleNameLookupTable[left:GetId()] < collectibleNameLookupTable[right:GetId()]
             end
-        end)
+        end
     end
 
-    self.dirty = false
+    function ZO_DefaultSortedCollectibles:RefreshSort(actorCategory)
+        if self.dirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_PLAYER then
+            table.sort(self.sortedCollectibles, GetSortFunction(actorCategory, self.collectibleNameLookupTable))
+
+            self.dirty = false
+        end
+
+        if self.companionDirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+            table.sort(self.sortedCompanionCollectibles, GetSortFunction(actorCategory, self.collectibleNameLookupTable))
+
+            self.companionDirty = false
+        end
+    end
 end
 
 function ZO_DefaultSortedCollectibles:OnInsertFinished()
@@ -626,42 +679,78 @@ end
 -- Specialized Sorted Collectibles Outfit Style Types
 -------------------------------------------------------
 
-ZO_SpecializedSortedOutfitStyleTypes = ZO_SpecializedSortedCollectibles:Subclass()
+ZO_SpecializedSortedOutfitStyleTypes = ZO_SpecializedSortedActorCategoryCollectibles:Subclass()
 
 function ZO_SpecializedSortedOutfitStyleTypes:Initialize()
-    ZO_SpecializedSortedCollectibles.Initialize(self)
+    ZO_SpecializedSortedActorCategoryCollectibles.Initialize(self)
 
     self.itemStyleNameLookupTable = {}
 end
 
-function ZO_SpecializedSortedOutfitStyleTypes:InsertCollectible(collectibleData)
-    local type = collectibleData:GetOutfitGearType()
-    if not collectibleData:IsValidForPlayer(GAMEPLAY_ACTOR_CATEGORY_PLAYER) then
-        -- Put blocked items into their own category so that 
-        -- process functions ZO_GamepadCollectionsBook:RefreshGridListPanel or ZO_OutfitStylesPanel_Keyboard:RefreshVisible 
-        -- can present them in their own category.
-        type = BLOCKED_ARMOR_OR_WEAPON_CATEGORY
+function ZO_SpecializedSortedOutfitStyleTypes:Reset()
+    for _, collectibleDataForType in pairs(self.sortedCollectibles) do
+        collectibleDataForType:Reset()
     end
-    if type then
-        local styles = self.sortedCollectibles[type] 
-        if not styles then
-            styles = ZO_SpecializedSortedOutfitStyles:New(self)
-            self.sortedCollectibles[type] = styles
-        end
-        
-        local itemStyleId = collectibleData:GetOutfitStyleItemStyleId()
-        if not self.itemStyleNameLookupTable[itemStyleId] then
-            -- Cache this off here instead of just storing the collectibleData
-            -- so we don't have to fetch the name repeatedly in the sort function
-            self.itemStyleNameLookupTable[itemStyleId] =
-            {
-                name = collectibleData:GetOutfitStyleItemStyleName(),
-                id = itemStyleId
-            }
+
+    for _, collectibleDataForType in pairs(self.sortedCompanionCollectibles) do
+        collectibleDataForType:Reset()
+    end
+
+    ZO_SpecializedSortedCollectibles.Reset(self)
+end
+
+function ZO_SpecializedSortedOutfitStyleTypes:InsertCollectible(collectibleData, actorCategory)
+    actorCategory = actorCategory or GAMEPLAY_ACTOR_CATEGORY_PLAYER
+    local type = collectibleData:GetOutfitGearType()
+
+    local itemStyleId = collectibleData:GetOutfitStyleItemStyleId()
+    if not self.itemStyleNameLookupTable[itemStyleId] then
+        -- Cache this off here instead of just storing the collectibleData
+        -- so we don't have to fetch the name repeatedly in the sort function
+        self.itemStyleNameLookupTable[itemStyleId] =
+        {
+            name = collectibleData:GetOutfitStyleItemStyleName(),
+            id = itemStyleId
+        }
+    end
+
+    if actorCategory == GAMEPLAY_ACTOR_CATEGORY_PLAYER then
+        if not collectibleData:IsValidForPlayer() then
+            -- Put blocked items into their own category so that 
+            -- process functions ZO_GamepadCollectionsBook:RefreshGridListPanel or ZO_OutfitStylesPanel_Keyboard:RefreshVisible 
+            -- can present them in their own category.
+            type = BLOCKED_ARMOR_OR_WEAPON_CATEGORY
         end
 
-        styles:InsertCollectible(collectibleData)
-        self.dirty = true
+        if type then
+            local styles = self.sortedCollectibles[type] 
+            if not styles then
+                styles = ZO_SpecializedSortedOutfitStyles:New(self)
+                self.sortedCollectibles[type] = styles
+            end
+
+            styles:InsertCollectible(collectibleData)
+            self.dirty = true
+            self.companionDirty = true
+        end
+    elseif actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+        if not collectibleData:IsValidForActorCategory(actorCategory) then
+            -- Put blocked items into their own category so that 
+            -- process functions ZO_GamepadCollectionsBook:RefreshGridListPanel or ZO_OutfitStylesPanel_Keyboard:RefreshVisible 
+            -- can present them in their own category.
+            type = BLOCKED_ARMOR_OR_WEAPON_CATEGORY
+        end
+
+        if type then
+            local styles = self.sortedCompanionCollectibles[type] 
+            if not styles then
+                styles = ZO_SpecializedSortedOutfitStyles:New(self)
+                self.sortedCompanionCollectibles[type] = styles
+            end
+
+            styles:InsertCollectible(collectibleData)
+            self.companionDirty = true
+        end
     end
 end
 
@@ -672,39 +761,69 @@ function ZO_SpecializedSortedOutfitStyleTypes:HandleLockStatusChanged(collectibl
         if sortedCollectibles then
             sortedCollectibles:HandleLockStatusChanged(collectibleData)
             self.dirty = true
+            self.companionDirty = true
         end
     end
 end
 
-function ZO_SpecializedSortedOutfitStyleTypes:RefreshSort()
-    if self.dirty then
+function ZO_SpecializedSortedOutfitStyleTypes:RefreshSort(actorCategory)
+    if self.dirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_PLAYER then
         for _, collectibleDataForType in pairs(self.sortedCollectibles) do
-            collectibleDataForType:RefreshSort()
+            collectibleDataForType:RefreshSort(actorCategory)
         end
 
         self.dirty = false
     end
+
+    if self.companionDirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+        -- Re-organize the groupings
+        for _, collectibleDataForType in pairs(self.sortedCompanionCollectibles) do
+            collectibleDataForType:Clear()
+        end
+
+        for _, collectibleDataForType in pairs(self.sortedCollectibles) do
+            for _, collectibleData in pairs(collectibleDataForType.sortedCollectibles) do
+                self:InsertCollectible(collectibleData, actorCategory)
+            end
+        end
+        self:OnInsertFinished(actorCategory)
+
+        for _, collectibleDataForType in pairs(self.sortedCompanionCollectibles) do
+            collectibleDataForType:RefreshSort(actorCategory)
+        end
+
+        self.companionDirty = false
+    end
 end
 
-function ZO_SpecializedSortedOutfitStyleTypes:OnInsertFinished()
-    local tempTable = {}
-    for _, styleNameData in pairs(self.itemStyleNameLookupTable) do
-        table.insert(tempTable, styleNameData)
+function ZO_SpecializedSortedOutfitStyleTypes:OnInsertFinished(actorCategory)
+    actorCategory = actorCategory or GAMEPLAY_ACTOR_CATEGORY_PLAYER
+
+    if actorCategory == GAMEPLAY_ACTOR_CATEGORY_PLAYER then
+        local tempTable = {}
+        for _, styleNameData in pairs(self.itemStyleNameLookupTable) do
+            table.insert(tempTable, styleNameData)
+        end
+
+        table.sort(tempTable, function(left, right)
+            return left.name < right.name
+        end)
+
+        for position, styleNameData in ipairs(tempTable) do
+            self.itemStyleNameLookupTable[styleNameData.id] = position
+        end
+
+        for _, collectibleDataForType in pairs(self.sortedCollectibles) do
+            collectibleDataForType:OnInsertFinished()
+        end
+
+        self:RefreshSort(actorCategory)
+    elseif actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+        for _, collectibleDataForType in pairs(self.sortedCompanionCollectibles) do
+            collectibleDataForType:OnInsertFinished()
+        end
+        -- This is called from RefreshSort, so don't recursively call it
     end
-
-    table.sort(tempTable, function(left, right)
-        return left.name < right.name
-    end)
-
-    for position, styleNameData in ipairs(tempTable) do
-        self.itemStyleNameLookupTable[styleNameData.id] = position
-    end
-
-    for _, collectibleDataForType in pairs(self.sortedCollectibles) do
-        collectibleDataForType:OnInsertFinished()
-    end
-
-    self:RefreshSort()
 end
 
 function ZO_SpecializedSortedOutfitStyleTypes:CanIterateCollectibles()
@@ -718,21 +837,24 @@ end
 
 ZO_SpecializedSortedOutfitStyles = ZO_DefaultSortedCollectibles:Subclass()
 
-function ZO_SpecializedSortedOutfitStyles:RefreshSort()
-    if self.dirty then
-        local itemStyleNameLookupTable = self.owner.itemStyleNameLookupTable
-        local collectibleNameLookupTable = self.collectibleNameLookupTable
-        table.sort(self.sortedCollectibles, function(left, right) 
+function ZO_SpecializedSortedOutfitStyles:Clear()
+    ZO_ClearNumericallyIndexedTable(self.sortedCollectibles)
+    ZO_ClearNumericallyIndexedTable(self.sortedCompanionCollectibles)
+end
+
+do
+    local function GetSortFunction(actorCategory, collectibleNameLookupTable, itemStyleNameLookupTable)
+        return function(left, right)
             local leftIsUnlocked = left:IsUnlocked()
             local rightIsUnlocked = right:IsUnlocked()
             if leftIsUnlocked ~= rightIsUnlocked then
                 return leftIsUnlocked
             end
-
-            local leftIsValidForCharacter = IsCollectibleValidForPlayer(left:GetId())
-            local rightIsValidForCharacter = IsCollectibleValidForPlayer(right:GetId())
-            if leftIsValidForCharacter ~= rightIsValidForCharacter then
-                return leftIsValidForCharacter
+        
+            local leftIsValidForActor = left:IsValidForActorCategory(actorCategory)
+            local rightIsValidForActor = right:IsValidForActorCategory(actorCategory)
+            if leftIsValidForActor ~= rightIsValidForActor then
+                return leftIsValidForActor
             end
 
             local leftOutfitStyleItemStyleId = left:GetOutfitStyleItemStyleId()
@@ -748,10 +870,22 @@ function ZO_SpecializedSortedOutfitStyles:RefreshSort()
             else
                 return collectibleNameLookupTable[left:GetId()] < collectibleNameLookupTable[right:GetId()]
             end
-        end)
+        end
     end
 
-    self.dirty = false
+    function ZO_SpecializedSortedOutfitStyles:RefreshSort(actorCategory)
+        if self.dirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_PLAYER then
+            table.sort(self.sortedCollectibles, GetSortFunction(actorCategory, self.collectibleNameLookupTable, self.owner.itemStyleNameLookupTable))
+
+            self.dirty = false
+        end
+
+        if self.companionDirty and actorCategory == GAMEPLAY_ACTOR_CATEGORY_COMPANION then
+            table.sort(self.sortedCompanionCollectibles, GetSortFunction(actorCategory, self.collectibleNameLookupTable, self.owner.itemStyleNameLookupTable))
+
+            self.companionDirty = false
+        end
+    end
 end
 
 -----------------------------------------
@@ -855,6 +989,8 @@ function ZO_CollectibleCategoryData:Reset()
         ZO_ClearNumericallyIndexedTable(self.orderedSubcategories)
         self.subcategoryObjectPool:ReleaseAllObjects()
     end
+
+    self.specializedSortedCollectibles:Reset()
 end
 
 function ZO_CollectibleCategoryData:IsTopLevelCategory()
@@ -1001,16 +1137,16 @@ function ZO_CollectibleCategoryData:GetCollectibleDataByIndex(collectibleIndex)
     return self.orderedCollectibles[collectibleIndex]
 end
 
-function ZO_CollectibleCategoryData:GetCollectibleDataBySpecializedSort()
-    return self.specializedSortedCollectibles:GetCollectibles()
+function ZO_CollectibleCategoryData:GetCollectibleDataBySpecializedSort(actorCategory)
+    return self.specializedSortedCollectibles:GetCollectibles(actorCategory)
 end
 
 function ZO_CollectibleCategoryData:GetSpecializedSortedCollectiblesObject()
     return self.specializedSortedCollectibles
 end
 
-function ZO_CollectibleCategoryData:SortedCollectibleIterator(collectibleFilterFunctions)
-    local collectiblesTable = self.specializedSortedCollectibles:CanIterateCollectibles() and self.specializedSortedCollectibles:GetCollectibles() or self.orderedCollectibles
+function ZO_CollectibleCategoryData:SortedCollectibleIterator(collectibleFilterFunctions, actorCategory)
+    local collectiblesTable = self.specializedSortedCollectibles:CanIterateCollectibles() and self.specializedSortedCollectibles:GetCollectibles(actorCategory) or self.orderedCollectibles
     return ZO_FilteredNumericallyIndexedTableIterator(collectiblesTable, collectibleFilterFunctions)
 end
 
@@ -1023,16 +1159,16 @@ function ZO_CollectibleCategoryData:GetAllCollectibleDataObjects(collectibleFilt
     return self:AppendAllCollectibleDataObjects(foundCollectibleDataObjects, collectibleFilterFunctions, sorted)
 end
 
-function ZO_CollectibleCategoryData:AppendAllCollectibleDataObjects(foundCollectibleDataObjects, collectibleFilterFunctions, sorted)
+function ZO_CollectibleCategoryData:AppendAllCollectibleDataObjects(foundCollectibleDataObjects, collectibleFilterFunctions, sorted, actorCategory)
     local iterator = sorted and ZO_CollectibleCategoryData.SortedCollectibleIterator or ZO_CollectibleCategoryData.CollectibleIterator
 
-    for _, collectibleData in iterator(self, collectibleFilterFunctions) do
+    for _, collectibleData in iterator(self, collectibleFilterFunctions, actorCategory) do
         table.insert(foundCollectibleDataObjects, collectibleData)
     end
 
     if self.isTopLevelCategory then
         for _, subcategoryData in ipairs(self.orderedSubcategories) do
-            subcategoryData:AppendAllCollectibleDataObjects(foundCollectibleDataObjects, collectibleFilterFunctions, sorted)
+            subcategoryData:AppendAllCollectibleDataObjects(foundCollectibleDataObjects, collectibleFilterFunctions, sorted, actorCategory)
         end
     end
 

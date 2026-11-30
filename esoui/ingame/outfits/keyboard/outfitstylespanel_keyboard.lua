@@ -398,7 +398,9 @@ function ZO_OutfitStylesPanel_Keyboard:RefreshVisible(retainScrollPosition)
             return true
         end
 
-        local dataByWeaponAndArmorType = self.collectibleCategoryData:GetCollectibleDataBySpecializedSort()
+        local actorCategory = self:GetActorCategory()
+        local dataByWeaponAndArmorType = self.collectibleCategoryData:GetCollectibleDataBySpecializedSort(actorCategory)
+        local dataByWeaponAndArmorTypeKeys = ZO_GetSortedKeysFromNonContiguousTable(dataByWeaponAndArmorType)
 
         if ZO_RestyleCanApplyChanges() and self.restyleSlotData then
             -- Clear
@@ -414,8 +416,14 @@ function ZO_OutfitStylesPanel_Keyboard:RefreshVisible(retainScrollPosition)
             local entryData = self.entryDataObjectPool:AcquireObject()
             entryData:SetDataSource(collectibleData)
             if not collectibleData.clearAction then
-                local actorCategory = self:GetActorCategory()
                 ZO_UpdateCollectibleEntryDataIconVisuals(entryData, actorCategory)
+                if not collectibleData:IsValidForActorCategory(actorCategory) then
+                    entryData.gridHeaderName = GetString(SI_OUTFIT_STYLE_INCOMPATIBLE)
+                else
+                    entryData.gridHeaderName = nil
+                end
+            else
+                entryData.gridHeaderName = ""
             end
             gridListPanelList:AddEntry(entryData)
         end
@@ -423,15 +431,15 @@ function ZO_OutfitStylesPanel_Keyboard:RefreshVisible(retainScrollPosition)
         local NO_WEAPON_OR_ARMOR_TYPE = 0
         -- make sure to add the hide option first
         if dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE] then
-            local gearTypeNone = dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE]:GetCollectibles()
+            local gearTypeNone = dataByWeaponAndArmorType[NO_WEAPON_OR_ARMOR_TYPE]:GetCollectibles(actorCategory)
             for _, collectibleData in ipairs(gearTypeNone) do
                 InsertEntryIntoTable(collectibleData)
             end
         end
 
-        for type, weaponOrArmorSortedCollectibles in pairs(dataByWeaponAndArmorType) do
+        for _, type in ipairs(dataByWeaponAndArmorTypeKeys) do
             if type > NO_WEAPON_OR_ARMOR_TYPE then
-                local weaponOrArmorData = weaponOrArmorSortedCollectibles:GetCollectibles()
+                local weaponOrArmorData = dataByWeaponAndArmorType[type]:GetCollectibles(actorCategory)
                 for _, collectibleData in ipairs(weaponOrArmorData) do
                     if FilterCollectible(collectibleData) then
                         InsertEntryIntoTable(collectibleData)
